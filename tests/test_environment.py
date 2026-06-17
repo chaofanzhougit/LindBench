@@ -28,20 +28,17 @@ def test_core_stack_importable() -> None:
 
 
 def test_repo_layout() -> None:
-    # Paths other documents depend on. CLAUDE.md and PROJECT_ANCHOR both point
-    # at rfc/LindBench_RFC-001_protocol_draft.md; problems/ is the single
-    # source of truth for constants; results/ is append-only.
+    # Core code/data paths the harness and tests depend on. Project-management
+    # docs (PROJECT_ANCHOR.md, CLAUDE.md, the rfc/ protocol) live only in the
+    # private development repo and are intentionally absent from the public
+    # export; results/ is created at runtime.
     for relpath in [
-        "PROJECT_ANCHOR.md",
-        "CLAUDE.md",
-        "rfc/LindBench_RFC-001_protocol_draft.md",
         "problems",
         "groundtruth/references",
         "adapters/_contract",
         "harness",
         "envs",
         "analysis",
-        "results",
         "scripts",
     ]:
         assert (REPO_ROOT / relpath).exists(), f"missing: {relpath}"
