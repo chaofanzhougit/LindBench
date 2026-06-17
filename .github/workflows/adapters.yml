@@ -1,0 +1,62 @@
+# Adapter conformance on CPU (PROJECT_ANCHOR §7.3, §7.6).
+# Correctness only — never a published timing (shared runners). Heavier than
+# the main CI job (builds per-adapter envs + Julia), so it is paths-filtered
+# to changes that can affect adapters, plus manual dispatch.
+name: adapters
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "adapters/**"
+      - "envs/**"
+      - "harness/**"
+      - "groundtruth/**"
+      - "problems/**"
+      - ".github/workflows/adapters.yml"
+  pull_request:
+    paths:
+      - "adapters/**"
+      - "envs/**"
+      - "harness/**"
+      - "groundtruth/**"
+      - "problems/**"
+      - ".github/workflows/adapters.yml"
+
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Sync harness env (locked)
+        run: uv sync --locked
+
+      - name: Sync qutip adapter env (locked)
+        run: uv sync --locked --project envs/qutip
+
+      - name: Sync dynamiqs adapter env (locked)
+        run: uv sync --locked --project envs/dynamiqs
+
+      - name: Sync qutip-jax adapter env (locked)
+        run: uv sync --locked --project envs/qutip_jax
+
+      - name: Install Julia
+        uses: julia-actions/setup-julia@v2
+        with:
+          version: "1.12"
+
+      - name: Cache Julia artifacts
+        uses: julia-actions/cache@v2
+
+      - name: Instantiate QuantumToolbox.jl env (locked Manifest)
+        run: julia --project=envs/quantumtoolbox_jl --startup-file=no -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
+
+      - name: Adapter conformance gates (CPU)
+        run: uv run pytest -m adapters -v

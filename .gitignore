@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.coverage*
+
+# Secrets — env only, never committed (PROJECT_ANCHOR §9)
+.env
+.env.*
+*.pem
+*.key
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# NOTE (PROJECT_ANCHOR §9): do NOT ignore results/ (append-only, versioned)
+# and do NOT ignore Julia Manifest.toml when it appears (committed by policy).
+
+# Claude Code local (personal) settings
+.claude/settings.local.json

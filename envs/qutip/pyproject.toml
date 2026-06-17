@@ -1,0 +1,13 @@
+# qutip adapter environment (CPU dev). Official runs additionally pin a
+# container around this lockfile (PROJECT_ANCHOR §6, §9; Dockerfile in phase 3).
+[project]
+name = "lindbench-env-qutip"
+version = "0.0.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy>=2.0",
+    "qutip>=5.1,<6",
+]
+
+[tool.uv]
+package = false

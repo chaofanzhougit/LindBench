@@ -1,0 +1,39 @@
+# Reproducibility-audit manifest (PROJECT_ANCHOR §7.7 + §5.1 second host) — LEAN.
+# Trimmed to the cells that carry real host-variance signal: A2 at N=256 and
+# N=1024 (substantial, stable warm times). A1 and small-N A2 are overhead- or
+# truncation-dominated, where "host variance" is noise, so they are excluded.
+# Re-run on a SECOND RTX 4090 host; distinct season "2026.pilot-audit" so the
+# cells coexist with the first run for analysis/repro.py. Three Tsit5 entries
+# only (cudaq dropped: its torch/CUDA env download was network-flaky and it
+# adds little host-variance signal). qutip_jax is N=256 only — its
+# recompile-every-solve (F-2026-06-14-1) makes the N=1024 CPU dry-run cell
+# pathologically slow; dynamiqs and QuantumToolbox.jl carry the N=1024 signal.
+[manifest]
+name = "anchors-audit"
+season = "2026.pilot-audit"
+division = "dev"
+tier = "T-C"
+device = "cuda"
+est_hours = 1.5
+description = "Reproducibility audit (lean): A2 N=256/1024 host-variance cells on a 2nd RTX 4090."
+
+[[cells]]
+entry = "dynamiqs"
+problem = "A2"
+variant = "lindblad"
+sweep.N = [256, 1024]
+tolerances = [1e-7, 1e-11]
+
+[[cells]]
+entry = "qutip_jax"
+problem = "A2"
+variant = "lindblad"
+sweep.N = [256]
+tolerances = [1e-7, 1e-11]
+
+[[cells]]
+entry = "quantumtoolbox_jl"
+problem = "A2"
+variant = "lindblad"
+sweep.N = [256, 1024]
+tolerances = [1e-7, 1e-11]

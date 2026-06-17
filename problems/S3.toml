@@ -1,0 +1,76 @@
+# S3 — Two-photon driven-dissipative cat (RFC §4.1-S3).
+# Stabilization workload; a^2 jump operator exercises non-number-conserving
+# dissipators; steady-state cat-manifold structure gives independent sanity
+# checks. Home problem for batched and gradient tasks (T4/T5): pulse-level
+# cat-qubit calibration is the industrial use case the differentiable
+# libraries advertise.
+
+[meta]
+id = "S3"
+title = "Two-photon driven-dissipative cat"
+spec_version = "0.1.0"
+role = "scaling"
+ground_truth = "dual_reference"
+rfc_section = "4.1-S3"
+
+[hilbert]
+[[hilbert.factors]]
+kind = "fock"
+label = "mode"
+dim = "N"
+
+[sweep]
+axes = ["N"]
+values = [32, 64, 128, 256]
+
+[params]
+eps2 = 2.0    # two-photon drive (real)
+kappa2 = 1.0  # two-photon dissipation (reference rate)
+kappa1 = 0.05 # single-photon loss
+
+[hamiltonian]
+static = ["eps2 * adag()**2 + conj(eps2) * a()**2"]
+
+[dissipation]
+collapse = ["sqrt(kappa2) * a()**2", "sqrt(kappa1) * a()"]
+
+[[initial_states]]
+labels = ["0"]
+
+[[observables]]
+name = "n"
+expr = "num()"
+scale = "from_reference" # steady-state |alpha|^2 = eps2/kappa2 = 2 sets the order
+[[observables]]
+name = "parity"
+expr = "parity()"
+scale = 1.0 # operator norm
+
+[checkpoints]
+t_start = 0.0
+t_end = 10.0
+n = 201
+
+[tasks.T1]
+variants = ["default"]
+
+[tasks.T3]
+variants = ["default"]
+ntraj = [100, 1000, 10000]
+
+[tasks.T4]
+variants = ["default"]
+sweep_param = "eps2"
+grid_min = 1.0
+grid_max = 3.0
+grid_count = 4096
+grid_spacing = "linear"
+batch_sizes = [1, 4, 16, 64, 256, 1024, 4096]
+
+[tasks.T5]
+# Gradient reference: Richardson-extrapolated central differences at tight
+# tolerance (RFC §4.3-T5).
+variants = ["default"]
+functional = "n@t_end"
+wrt = "eps2"
+gradient_reference = "richardson_fd"

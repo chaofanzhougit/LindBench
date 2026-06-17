@@ -1,0 +1,71 @@
+# GPU smoke manifest (§5.2.2): answers "do the GPU envs and adapters run
+# end-to-end on a rented CUDA box" — never a source of reported numbers
+# (tier T-smoke, division dev). Run with --quick. Includes the cudaq
+# conformance-by-smoke cells (its only correctness gate, §5.2.1).
+[manifest]
+name = "smoke"
+season = "smoke"
+division = "dev"
+tier = "T-smoke"
+device = "cuda"
+est_hours = 1.0
+description = "End-to-end GPU smoke: every cuda entry on the anchors, two tolerances."
+
+[[cells]]
+entry = "dynamiqs"
+problem = "A1"
+variant = "default"
+tolerances = [1e-6, 1e-10]
+
+[[cells]]
+entry = "dynamiqs"
+problem = "A2"
+variant = "lindblad"
+sweep.N = [128]
+tolerances = [1e-6, 1e-10]
+
+[[cells]]
+entry = "qutip_jax"
+problem = "A1"
+variant = "default"
+tolerances = [1e-6, 1e-10]
+
+[[cells]]
+entry = "qutip_jax"
+problem = "A2"
+variant = "lindblad"
+sweep.N = [128]
+tolerances = [1e-6, 1e-10]
+
+[[cells]]
+entry = "quantumtoolbox_jl"
+problem = "A1"
+variant = "default"
+tolerances = [1e-6, 1e-10]
+
+[[cells]]
+entry = "quantumtoolbox_jl"
+problem = "A2"
+variant = "lindblad"
+sweep.N = [128]
+tolerances = [1e-6, 1e-10]
+
+[[cells]]
+entry = "cudaq"
+problem = "A1"
+variant = "default"
+tolerances = [1e-6, 1e-10]
+
+[[cells]]
+entry = "cudaq"
+problem = "A2"
+variant = "lindblad"
+sweep.N = [128]
+tolerances = [1e-6, 1e-10]
+
+[[cells]]
+entry = "cudaq"
+problem = "S1"
+variant = "rotating"
+sweep.N = [20]
+tolerances = [1e-6]

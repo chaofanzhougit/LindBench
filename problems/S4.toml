@@ -1,0 +1,83 @@
+# S4 — Dissipative XXZ chain with local dephasing (RFC §4.1-S4).
+# Tensor-structure stress: many local terms and many jump operators reward
+# tensor-structured superoperator application over dense Liouvillian
+# construction — measured in the open division, not assumed.
+
+[meta]
+id = "S4"
+title = "Dissipative XXZ chain with local dephasing"
+spec_version = "0.1.0"
+role = "scaling"
+ground_truth = "dual_reference"
+rfc_section = "4.1-S4"
+default_variant = "lindblad"
+
+[hilbert]
+[hilbert.chain]
+kind = "qubit"
+count_param = "n_sites"
+
+[sweep]
+axes = ["n_sites"]
+values = [4, 6, 8, 10, 12]
+
+[params]
+J = 1.0        # XX/YY coupling (reference)
+Jz = 0.5       # ZZ coupling
+h = 0.3        # longitudinal field
+gamma_phi = 0.1 # local dephasing rate
+
+[hamiltonian]
+static = [
+    "J * sum(sigmax(i)*sigmax(i+1) + sigmay(i)*sigmay(i+1) for i in range(n_sites - 1))",
+    "Jz * sum(sigmaz(i)*sigmaz(i+1) for i in range(n_sites - 1))",
+    "h * sum(sigmaz(i) for i in range(n_sites))",
+]
+
+[dissipation]
+collapse = [{ expr = "sqrt(gamma_phi) * sigmaz(i)", foreach = "i", count = "n_sites" }]
+
+[[initial_states]]
+# Neel state |u d u d ...> starting "up" at site 0.
+pattern = "alternating"
+labels = ["u", "d"]
+
+[[observables]]
+name = "sigma_z_site1"
+expr = "sigmaz(0)" # site 1 in the RFC's 1-based labelling
+scale = 1.0
+
+[[observables]]
+name = "sigma_z_mid"
+expr = "sigmaz(n_sites//2 - 1)" # site ceil(n/2), 1-based (n is even throughout the sweep)
+scale = 1.0
+
+[[observables]]
+name = "zz_end_to_end"
+expr = "sigmaz(0) * sigmaz(n_sites - 1)"
+scale = 1.0
+
+[checkpoints]
+t_start = 0.0
+t_end = 10.0
+n = 101
+
+[variants.lindblad]
+description = "Master-equation track (T1/T3): local dephasing as declared."
+
+[variants.unitary]
+description = "T2 sesolve track: c_ops = {}."
+collapse = []
+
+[tasks.T1]
+variants = ["lindblad"]
+
+[tasks.T2]
+variants = ["unitary"]
+
+[tasks.T3]
+variants = ["lindblad"]
+ntraj = [100, 1000, 10000]
+
+[tasks.T6]
+variants = ["lindblad"]

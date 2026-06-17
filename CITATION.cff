@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use LindBench, please cite it as below."
+title: "LindBench: a neutral, accuracy-normalized cross-library benchmark for open quantum system dynamics solvers"
+abstract: >-
+  LindBench measures time-to-specified-accuracy (work-precision curves) for
+  Schrödinger, Lindblad, and quantum-trajectory time-evolution solvers against
+  independently certified ground truth, across CPU and GPU tiers, under pinned
+  environments and a pre-registered protocol.
+type: software
+license: Apache-2.0
+version: "0.1.0"
+date-released: "2026-06-17"
+# TODO(author): confirm the exact published name form, ORCID, and affiliation
+# before circulation — these carry attribution weight and must be verified.
+authors:
+  - given-names: Chaofan
+    family-names: Zhou
+    # orcid: "https://orcid.org/0000-0000-0000-0000"
+    # affiliation: ""
+# TODO(author): the public repository is a fresh export to a neutral org
+# (RFC §6.8); update this URL at export time.
+repository-code: "https://github.com/chaofanzhougit/LindBench"
+keywords:
+  - quantum dynamics
+  - open quantum systems
+  - Lindblad master equation
+  - benchmark
+  - work-precision
+  - GPU
+  - reproducibility

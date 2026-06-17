@@ -1,0 +1,102 @@
+# Protocol-level numerical constants (single source of truth, PROJECT_ANCHOR §9).
+# Normative definitions: RFC §4.4–4.6. Problem-level constants live in the
+# per-problem TOML files; nothing below may be duplicated in code.
+
+[protocol]
+version = "0.1.0"          # RFC-001 protocol version (semver; RFC §6.2)
+contract_version = "0.1.0" # adapter wire-protocol version (adapters/_contract/PROTOCOL.md)
+
+[tolerance_ladder]
+# RFC §4.4.5: entries sweep solver tolerances over this ladder (or until error floors).
+values = [1e-4, 1e-5, 1e-6, 1e-7, 1e-8, 1e-9, 1e-10, 1e-11]
+
+[accuracy_levels]
+# RFC §4.4.5: named levels read off work-precision curves, never targeted directly.
+L1 = 1e-3 # "exploration"
+L2 = 1e-6 # "production"
+L3 = 1e-9 # "metrology"
+
+[repeats]
+# RFC §4.6: cold = fresh-process first call; warm = post-first-call, median + IQR.
+n_cold_min = 3
+n_warm_min = 7
+n_warm_fast = 15          # used when the warm median is below fast_threshold_s
+fast_threshold_s = 0.1
+max_thermal_reruns = 3    # throttled runs are discarded and rerun (RFC §4.6 hygiene)
+
+[reference]
+# RFC §4.4.1: S1–S4 dual-framework references, accepted only on cross-agreement.
+rtol = 1e-12
+atol = 1e-12
+agreement_threshold = 1e-9
+truncation_safety_factor = 10 # §4.4.4: N vs 2N reference shift must be < eps_target / this
+
+[certification]
+# PROJECT_ANCHOR §7.1: A1/A2 closed forms vs independent high-precision integration.
+closed_form_dps = 50              # mpmath working precision (decimal digits)
+closed_form_max_dev = 1e-30       # closed form vs 50-digit ODE integration
+residual_max = 1e-30              # master-equation residual of closed-form trajectories
+gradient_max_dev = 1e-25          # analytic gradient vs high-precision finite differences
+
+[precision]
+primary_dtype = "complex128"  # RFC §4.5: mandatory track
+optional_dtype = "complex64"  # separate charts only
+
+[harness]
+# PROJECT_ANCHOR §7.4(c): harness overhead must be below this fraction of the
+# smallest reported cell, or co-reported.
+overhead_fraction_max = 0.01
+
+[conformance]
+# PROJECT_ANCHOR §7.3: an adapter is timeable only after passing, on CPU,
+# A1+A2 at tight tolerance against the certified closed forms.
+epsilon_max = 1e-8
+rtol = 1e-10
+atol = 1e-10
+a2_cell_N = 128 # smallest sweep dim whose coherent tail sits far below epsilon_max
+
+[hygiene]
+# RFC §4.6: idle between GPU cells on consumer tiers (thermals); telemetry rate.
+gpu_idle_between_cells_s = 60
+telemetry_interval_s = 1.0
+
+[method_equivalence]
+# RFC §5.1 closed division + Q3 resolution (2026-06-15). The closed division
+# isolates framework efficiency by matching numerical work: every closed entry
+# must declare an `integrator_family` in `accepted` (adaptive explicit
+# Runge-Kutta order 4-5 with PI/PID step control). `annotated_fallback` is the
+# only permitted exception, charted with an annotation. Method class, not
+# implementation: CUDA-Q's torchdiffeq Dopri5 is DP5(4) -> adaptive_rk45 -> in
+# class (its native fixed-step cuDensityMat path is an open-division entry).
+accepted = ["adaptive_rk45"]
+annotated_fallback = "fixed_rk4"
+# Named methods recognized as adaptive_rk45: adaptive explicit RK of order 4-5
+# with embedded error control ONLY (the reviewable equivalence list). Higher
+# order adaptive RK (dop853 = DP8(5,3), vern7/vern9) does *more* numerical work
+# per step and is deliberately EXCLUDED from the closed division — it is a
+# different work class, admissible only in the open division.
+adaptive_rk45_methods = ["tsit5", "dopri5", "dp5", "dp5(4)", "rkf45", "bs5", "rk45"]
+
+[observables]
+# RFC §4.2 + Q1 resolution (2026-06-15). Solvers report observables at the
+# normative checkpoints by their native mechanism; the mechanism MUST be
+# declared (`checkpoint_mechanism`) so the grid-density dependence is disclosed,
+# not hidden. Measured sensitivity over a 167x checkpoint range (3->501) at
+# fixed tol (FINDINGS F-2026-06-15-1): dense_output/interpolation entries are
+# checkpoint-insensitive (<=8%); point_to_point entries scale (~2x). The grid
+# stays normative; point_to_point entries are annotated on charts.
+checkpoint_mechanisms = ["dense_output", "interpolation", "point_to_point"]
+
+[statistics]
+# RFC §4.6: reported medians carry a distribution-free (percentile-bootstrap)
+# confidence interval so two entries' distinguishability is judgeable. Variance
+# taxonomy: warm CI = within-process precision (one warm process); cold CI =
+# cross-process variance (n_cold fresh processes, JIT-inclusive); cross-host
+# reproducibility is the §7.7 audit. Bootstrap is seeded -> CIs are reproducible.
+confidence = 0.95
+bootstrap_resamples = 2000
+bootstrap_seed = 0
+
+[checksum]
+# Post-sync observable checksum guarding async early-return (PROJECT_ANCHOR §6.4).
+algo = "sha256-obs-v1" # defined in adapters/_contract/PROTOCOL.md §6

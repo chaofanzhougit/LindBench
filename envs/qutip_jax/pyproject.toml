@@ -1,0 +1,20 @@
+# qutip-jax adapter environment: QuTiP 5 with the JAX data layer + diffrax
+# integrator — the GPU path of the incumbent (anchor §3.1; upstream
+# self-describes as pre-alpha, which is itself part of what the benchmark
+# documents). CPU dev uses JAX CPU wheels; GPU sessions sync `--extra cuda`.
+[project]
+name = "lindbench-env-qutip-jax"
+version = "0.0.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "qutip>=5.3",
+    "qutip-jax>=0.1",
+    "numpy>=2.0",
+]
+
+[project.optional-dependencies]
+cuda = ["jax[cuda12]==0.10.1; sys_platform == 'linux'"]
+
+[tool.uv]
+package = false
+environments = ["sys_platform == 'linux'", "sys_platform == 'darwin'"]

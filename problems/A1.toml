@@ -1,0 +1,56 @@
+# A1 — Driven qubit with relaxation and dephasing (RFC §4.1-A1).
+# Overhead-floor anchor; exact closed-form ground truth (Bloch matrix exponential).
+# Dimension fixed at 2: measures per-step/per-call overhead, the regime where
+# CPUs and lightweight frameworks legitimately win — publishing it is a
+# fairness commitment.
+
+[meta]
+id = "A1"
+title = "Driven qubit with relaxation and dephasing"
+spec_version = "0.1.0"
+role = "anchor"
+ground_truth = "closed_form"
+rfc_section = "4.1-A1"
+
+[hilbert]
+[[hilbert.factors]]
+kind = "qubit"
+label = "qubit"
+
+[params]
+Delta = 0.5     # detuning
+Omega = 1.0     # drive (reference frequency)
+gamma1 = 0.1    # relaxation rate
+gamma_phi = 0.05 # pure-dephasing rate (collapse op sqrt(gamma_phi/2)*sigmaz)
+
+[hamiltonian]
+static = ["Delta/2 * sigmaz()", "Omega/2 * sigmax()"]
+
+[dissipation]
+collapse = ["sqrt(gamma1) * sigmam()", "sqrt(gamma_phi/2) * sigmaz()"]
+
+[[initial_states]]
+labels = ["g"]
+
+[[observables]]
+name = "sigma_x"
+expr = "sigmax()"
+scale = 1.0 # operator norm
+
+[[observables]]
+name = "sigma_y"
+expr = "sigmay()"
+scale = 1.0
+
+[[observables]]
+name = "sigma_z"
+expr = "sigmaz()"
+scale = 1.0
+
+[checkpoints]
+t_start = 0.0
+t_end = 50.0
+n = 201
+
+[tasks.T1]
+variants = ["default"]

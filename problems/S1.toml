@@ -1,0 +1,111 @@
+# S1 — Driven dissipative Jaynes–Cummings (RFC §4.1-S1).
+# Continuity bridge: constants deliberately identical to the QuantumToolbox.jl
+# CI benchmark so its tracking data stays interpretable against ours.
+# Two Hamiltonian variants: (a) rotating-frame time-independent;
+# (b) lab-frame time-dependent — the time-dependent-coefficient stress test
+# (Python/Julia callbacks vs compiled coefficients vs C callbacks).
+
+[meta]
+id = "S1"
+title = "Driven dissipative Jaynes-Cummings"
+spec_version = "0.1.0"
+role = "scaling"
+ground_truth = "dual_reference"
+rfc_section = "4.1-S1"
+default_variant = "rotating"
+
+[hilbert]
+[[hilbert.factors]]
+kind = "fock"
+label = "cavity"
+dim = "N"
+
+[[hilbert.factors]]
+kind = "qubit"
+label = "qubit"
+
+[sweep]
+# Cavity cutoff; total Hilbert dimension 2N.
+axes = ["N"]
+values = [20, 40, 80, 160, 320]
+
+[params]
+omega_c = 1.0  # cavity frequency (reference)
+omega_q = 1.0  # qubit frequency
+omega_d = 0.99 # drive frequency
+g = 0.1        # JC coupling
+F = 0.07       # drive amplitude
+gamma = 0.05   # cavity/qubit decay rate
+n_th = 0.01    # thermal occupation
+
+[dissipation]
+collapse = [
+    "sqrt(gamma * (1 + n_th)) * a(0)",
+    "sqrt(gamma * n_th) * adag(0)",
+    "sqrt(gamma) * sigmam(1)",
+]
+
+[[initial_states]]
+labels = ["0", "e"] # cavity vacuum, qubit excited
+
+[[observables]]
+name = "n_cavity"
+expr = "num(0)"
+scale = "from_reference"
+
+[[observables]]
+name = "sigma_z"
+expr = "sigmaz(1)"
+scale = 1.0
+
+[checkpoints]
+t_start = 0.0
+t_end = 200.0 # = 10/gamma (RFC §4.1-S1)
+n = 101
+
+[variants.rotating]
+description = "Rotating frame at the drive frequency; time-independent."
+[variants.rotating.hamiltonian]
+static = [
+    "(omega_c - omega_d) * num(0)",
+    "(omega_q - omega_d)/2 * sigmaz(1)",
+    "g * (adag(0)*sigmam(1) + a(0)*sigmap(1))",
+    "F * (a(0) + adag(0))",
+]
+
+[variants.lab_td]
+description = "Lab frame; explicitly time-dependent drive (callback stress test, cf. cuDensityMat callback-synchronization constraint)."
+[variants.lab_td.hamiltonian]
+static = [
+    "omega_c * num(0)",
+    "omega_q/2 * sigmaz(1)",
+    "g * (adag(0)*sigmam(1) + a(0)*sigmap(1))",
+]
+[[variants.lab_td.hamiltonian.td]]
+coeff = "F * exp(1j * omega_d * t)"
+op = "a(0)"
+[[variants.lab_td.hamiltonian.td]]
+coeff = "F * exp(-1j * omega_d * t)"
+op = "adag(0)"
+
+[variants.rotating_unitary]
+description = "T2 sesolve track: rotating frame, c_ops = {}."
+collapse = []
+[variants.rotating_unitary.hamiltonian]
+static = [
+    "(omega_c - omega_d) * num(0)",
+    "(omega_q - omega_d)/2 * sigmaz(1)",
+    "g * (adag(0)*sigmam(1) + a(0)*sigmap(1))",
+    "F * (a(0) + adag(0))",
+]
+
+[tasks.T1]
+variants = ["rotating", "lab_td"]
+
+[tasks.T2]
+variants = ["rotating_unitary"]
+
+[tasks.T3]
+# Trajectory mcsolve; ensemble statistics only (RFC §4.4.3).
+variants = ["rotating"]
+ntraj = [100, 1000, 10000]

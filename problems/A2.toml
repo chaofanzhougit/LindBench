@@ -1,0 +1,104 @@
+# A2 — Damped driven harmonic oscillator (RFC §4.1-A2).
+# GPU anchor; exact Gaussian dynamics AND exact gradient d<n(T)>/d epsilon.
+# Physical excitation number is cutoff-independent, so the Fock sweep isolates
+# how cost scales with representation size at fixed physics. Rotating frame.
+
+[meta]
+id = "A2"
+title = "Damped driven harmonic oscillator"
+spec_version = "0.1.1"
+role = "anchor"
+ground_truth = "closed_form"
+rfc_section = "4.1-A2"
+default_variant = "lindblad"
+
+[hilbert]
+[[hilbert.factors]]
+kind = "fock"
+label = "mode"
+dim = "N"
+
+[sweep]
+axes = ["N"]
+values = [16, 32, 64, 128, 256, 512, 1024]
+
+[params]
+Delta = 0.2   # detuning
+epsilon = 1.5 # drive amplitude
+kappa = 0.4   # damping rate
+
+[hamiltonian]
+static = ["Delta * num()", "epsilon * (a() + adag())"]
+
+[dissipation]
+collapse = ["sqrt(kappa) * a()"]
+
+[[initial_states]]
+labels = ["0"]
+
+# Lindblad track: |alpha_ss| = epsilon/sqrt(Delta^2 + kappa^2/4) = 5.3033; the
+# transient overshoot peaks near t ~ 11 (decay-vs-phase trade-off, NOT at the
+# phase-pi point) with grid maxima <n> = 32.166, |Re<a>| = 3.912,
+# |Im<a>| = 4.530 (certified by tests/test_groundtruth_a2.py).
+# Scales are normative round-ups of max_t |<O>_ref| (RFC §4.4.2).
+[[observables]]
+name = "n"
+expr = "num()"
+scale = 33.0
+
+[[observables]]
+name = "re_a"
+expr = "(a() + adag()) / 2"
+scale = 4.0
+
+[[observables]]
+name = "im_a"
+expr = "(a() - adag()) / (2*1j)"
+scale = 4.6
+
+[checkpoints]
+t_start = 0.0
+t_end = 20.0
+n = 201
+
+[variants.lindblad]
+description = "Master-equation track (T1): collapse as declared above."
+
+[variants.unitary]
+# T2 sesolve track (RFC §4.3): c_ops = {}; dynamics stays an exact coherent
+# state with kappa = 0. Amplitude grows to |alpha|_max = 2*epsilon/Delta = 15,
+# <n>_max = 225 — small-N sweep cells will fail the §4.4.4 truncation gate by
+# design; the gate, not the spec, decides cell validity. Grid maxima:
+# <n> = 225.0, |Re<a>| = 15.0 (= 2 epsilon/Delta), |Im<a>| = 7.5.
+collapse = []
+[variants.unitary.scales]
+n = 225.0
+re_a = 15.0
+im_a = 7.5
+
+[tasks.T1]
+variants = ["lindblad"]
+
+[tasks.T2]
+variants = ["unitary"]
+
+[tasks.T4]
+# Batched parameter sweep over drive amplitudes at accuracy level L2 (RFC §4.3-T4).
+# Batch of size B uses the first B points of the full deterministic grid.
+variants = ["lindblad"]
+sweep_param = "epsilon"
+grid_min = 0.5
+grid_max = 2.5
+grid_count = 4096
+grid_spacing = "linear"
+batch_sizes = [1, 4, 16, 64, 256, 1024, 4096]
+
+[tasks.T5]
+# Gradient of <n(t_end)> w.r.t. epsilon; ground truth analytic (RFC §4.3-T5).
+variants = ["lindblad"]
+functional = "n@t_end"
+wrt = "epsilon"
+gradient_reference = "closed_form"
+
+[tasks.T6]
+variants = ["lindblad"]

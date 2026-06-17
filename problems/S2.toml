@@ -1,0 +1,111 @@
+# S2 — Dispersive readout: transmon ⊗ resonator ⊗ Purcell filter (RFC §4.1-S2).
+# Industrial workload, dimension-matched to NVIDIA's published CUDA-Q
+# configurations (32,256,4)/(64,256,4) so the one industrial data point in the
+# wild becomes directly comparable. Dimensions are theirs; the Hamiltonian
+# constants are OURS (pilot values — RFC Q4 invites NVIDIA/Google to contribute
+# a parameter set). Defined in the frame rotating at the drive frequency
+# omega_d = omega_r = omega_f; detunings are what remain. Reference frequency:
+# bare resonator frequency (a 7 GHz resonator makes delta_q = -0.2 ≈ -1.4 GHz,
+# alpha = -0.043 ≈ -300 MHz, g_qr = 0.025 ≈ 175 MHz, g_rf = 0.003 ≈ 21 MHz,
+# kappa_f = 0.03 ≈ 210 MHz — a broad, fast Purcell filter; effective readout
+# rate 4*g_rf^2/kappa_f = 1.2e-3, chi/kappa_eff ≈ 0.46).
+# Doubles as the feasibility-frontier probe (T6): at (64,256,4) a dense rho has
+# ~4.3e9 complex entries — infeasible at complex128 on 24 GB; structure
+# exploitation legitimately shines in the open division.
+
+[meta]
+id = "S2"
+title = "Dispersive readout: transmon x resonator x Purcell filter"
+spec_version = "0.1.0"
+role = "scaling"
+ground_truth = "dual_reference"
+rfc_section = "4.1-S2"
+
+[hilbert]
+[[hilbert.factors]]
+kind = "fock"
+label = "transmon" # Duffing oscillator, d_q levels
+dim = "d_q"
+
+[[hilbert.factors]]
+kind = "fock"
+label = "resonator"
+dim = "d_r"
+
+[[hilbert.factors]]
+kind = "fock"
+label = "filter"
+dim = "d_f"
+
+[sweep]
+axes = ["d_q", "d_r", "d_f"]
+values = [[32, 256, 4], [64, 256, 4]]
+
+[params]
+delta_q = -0.2   # transmon detuning from drive (= omega_q - omega_d)
+delta_r = 0.0    # resonator resonant with drive
+delta_f = 0.0    # filter resonant with drive
+alpha = -0.043   # transmon anharmonicity
+g_qr = 0.025     # transmon-resonator coupling
+g_rf = 0.003     # resonator-filter coupling
+kappa_f = 0.03   # filter linewidth (the only loss channel)
+eps_max = 0.015  # readout drive amplitude (on the filter)
+t_on = 50.0      # drive turn-on midpoint
+tau_ramp = 10.0  # drive ramp timescale
+
+[hamiltonian]
+static = [
+    "delta_q * num(0)",
+    "alpha/2 * (adag(0)*adag(0)*a(0)*a(0))",
+    "delta_r * num(1)",
+    "delta_f * num(2)",
+    "g_qr * (adag(0)*a(1) + a(0)*adag(1))",
+    "g_rf * (adag(1)*a(2) + a(1)*adag(2))",
+]
+# Normative smooth-ramp envelope (RFC §4.1-S2 "exact pulse shape normative in
+# the repo"): C-infinity and branch-free, kind to compiled-coefficient paths.
+[[hamiltonian.td]]
+coeff = "eps_max * 0.5 * (1 + tanh((t - t_on)/tau_ramp))"
+op = "a(2) + adag(2)"
+
+[dissipation]
+collapse = ["sqrt(kappa_f) * a(2)"]
+
+# Both runs required — this IS readout (RFC §4.1-S2).
+[[initial_states]]
+labels = ["g", "0", "0"]
+
+[[initial_states]]
+labels = ["e", "0", "0"]
+
+[[observables]]
+name = "n_resonator"
+expr = "num(1)"
+scale = "from_reference"
+
+[[observables]]
+name = "n_filter"
+expr = "num(2)"
+scale = "from_reference"
+
+# The measurement signal: Re/Im <a> of the resonator.
+[[observables]]
+name = "re_a_resonator"
+expr = "(a(1) + adag(1)) / 2"
+scale = "from_reference"
+
+[[observables]]
+name = "im_a_resonator"
+expr = "(a(1) - adag(1)) / (2*1j)"
+scale = "from_reference"
+
+[checkpoints]
+t_start = 0.0
+t_end = 1000.0 # ~ 1/kappa_eff readout window with margin
+n = 101
+
+[tasks.T1]
+variants = ["default"]
+
+[tasks.T6]
+variants = ["default"]

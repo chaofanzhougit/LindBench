@@ -1,0 +1,27 @@
+# CUDA-Q dynamics adapter environment — linux/CUDA only (no CPU path; the
+# §5.2.1 exception). Smoke-gated on a rented CUDA box; for official runs
+# prefer NVIDIA's released CUDA-Q container with this lock layered on top.
+# torch/torchdiffeq back the adaptive Dopri5 integrator (closed division).
+[project]
+name = "lindbench-env-cudaq"
+version = "0.0.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # NOT the `cudaq` meta-package: its sdist has dynamic dependencies, so a
+    # cross-platform uv lock records it with no deps and the actual module
+    # never installs (FINDINGS F-2026-06-12-1). Pin the payload wheel.
+    "cuda-quantum-cu12==0.14.2",
+    "cupy-cuda12x>=13",
+    # Needs a CUDA-12-built torch: cu13 builds (2.10+) demand driver >= 580
+    # and fail on common driver-550 marketplace hosts, while 2.6's cusparse
+    # pin (12.3) conflicts with cuda-quantum-cu12 (>=12.5). The 2.7-2.9
+    # cu12.6/12.8 builds run on driver >= 525 via CUDA minor-version
+    # compatibility (smoke findings, 2026-06-12).
+    "torch>=2.7,<2.10",
+    "torchdiffeq>=0.2",
+    "numpy>=2.0",
+]
+
+[tool.uv]
+package = false
+environments = ["sys_platform == 'linux'"]

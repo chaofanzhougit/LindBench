@@ -1,0 +1,22 @@
+# dynamiqs adapter environment. CPU dev uses the base deps (JAX CPU wheels);
+# GPU sessions sync `--extra cuda` (linux-only CUDA plugin wheels; same jax
+# version as the CPU lock so cpu/cuda runs differ by one variable only, P2).
+# Official runs additionally pin a container around this lockfile
+# (PROJECT_ANCHOR §6, §9). dynamiqs API churn risk is known (anchor §3.2):
+# hard-pinned by uv.lock.
+[project]
+name = "lindbench-env-dynamiqs"
+version = "0.0.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "dynamiqs>=0.3",
+    "numpy>=2.0",
+]
+
+[project.optional-dependencies]
+cuda = ["jax[cuda12]==0.6.2; sys_platform == 'linux'"]
+
+[tool.uv]
+package = false
+# The cuda extra resolves only where its wheels exist; dev remains macOS-clean.
+environments = ["sys_platform == 'linux'", "sys_platform == 'darwin'"]

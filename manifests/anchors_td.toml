@@ -1,0 +1,65 @@
+# Phase-3 definition-of-done manifest (PROJECT_ANCHOR §8): one scripted,
+# unattended H100 session completing the anchors. A1 runs the full ladder
+# (dim 2: cheap); the A2 dimension sweep uses a 4-tolerance subset to keep
+# the pilot inside the §5.2.6 budget — the full-ladder season sweep is
+# phase 4. ~96 cells; estimate ~3 h on H100 with official repeats.
+[manifest]
+name = "anchors-td"
+season = "2026.pilot"
+division = "dev"
+tier = "T-D"
+device = "cuda"
+est_hours = 3.0
+description = "H100 anchor manifest: A1 full ladder + A2 cutoff sweep, all cuda entries."
+
+[[cells]]
+entry = "dynamiqs"
+problem = "A1"
+variant = "default"
+tolerances = "ladder"
+
+[[cells]]
+entry = "dynamiqs"
+problem = "A2"
+variant = "lindblad"
+sweep.N = [16, 64, 256, 1024]
+tolerances = [1e-5, 1e-7, 1e-9, 1e-11]
+
+[[cells]]
+entry = "qutip_jax"
+problem = "A1"
+variant = "default"
+tolerances = "ladder"
+
+[[cells]]
+entry = "qutip_jax"
+problem = "A2"
+variant = "lindblad"
+sweep.N = [16, 64, 256, 1024]
+tolerances = [1e-5, 1e-7, 1e-9, 1e-11]
+
+[[cells]]
+entry = "quantumtoolbox_jl"
+problem = "A1"
+variant = "default"
+tolerances = "ladder"
+
+[[cells]]
+entry = "quantumtoolbox_jl"
+problem = "A2"
+variant = "lindblad"
+sweep.N = [16, 64, 256, 1024]
+tolerances = [1e-5, 1e-7, 1e-9, 1e-11]
+
+[[cells]]
+entry = "cudaq"
+problem = "A1"
+variant = "default"
+tolerances = "ladder"
+
+[[cells]]
+entry = "cudaq"
+problem = "A2"
+variant = "lindblad"
+sweep.N = [16, 64, 256, 1024]
+tolerances = [1e-5, 1e-7, 1e-9, 1e-11]

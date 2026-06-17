@@ -1,0 +1,46 @@
+# Season holdout re-draw ranges (RFC §6.6 Goodhart resistance; open question Q6).
+# Each season, one holdout instance per problem is drawn from these ranges
+# using the season seed published at season open. Ranges are chosen to stay
+# inside the same physical regime as the pilot values (no pathological
+# stiffness); they are DRAFT pending reviewer feedback on Q6.
+
+[meta]
+spec_version = "0.1.0"
+status = "draft"
+
+[A1]
+Delta = [0.3, 0.8]
+Omega = [0.7, 1.5]
+gamma1 = [0.05, 0.2]
+gamma_phi = [0.02, 0.1]
+
+[A2]
+Delta = [0.1, 0.4]
+epsilon = [1.0, 2.5]
+kappa = [0.2, 0.8]
+
+[S1]
+omega_d = [0.97, 1.03]
+g = [0.05, 0.2]
+F = [0.04, 0.12]
+gamma = [0.02, 0.1]
+n_th = [0.0, 0.05]
+
+[S2]
+delta_q = [-0.3, -0.15]
+alpha = [-0.06, -0.03]
+g_qr = [0.015, 0.035]
+g_rf = [0.002, 0.005]
+kappa_f = [0.02, 0.05]
+eps_max = [0.008, 0.025]
+
+[S3]
+eps2 = [1.0, 4.0]
+kappa1 = [0.01, 0.1]
+# kappa2 fixed at 1.0: it is the reference rate setting the unit of time.
+
+[S4]
+Jz = [0.2, 1.0]
+h = [0.0, 0.6]
+gamma_phi = [0.05, 0.2]
+# J fixed at 1.0: reference coupling.
